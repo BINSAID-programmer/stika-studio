@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Tengeneza stika za WhatsApp kutoka picha au kipande cha video, pamoja na maandishi na sauti.">
+<meta name="theme-color" content="#F2521C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stika">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Stika Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+</head>
+<body>
+<style>
+/* Layout: sticker stage on the left (a cutting mat), numbered workflow panel on the right; stacks on phones */
+:root{
+  --bg:#ECEFF4; --surface:#FFFFFF; --sunk:#F5F7FA; --ink:#141826; --muted:#5C6478; --line:#D5DAE3;
+  --accent:#F2521C; --accent-soft:#FFE6DB; --accent-ink:#FFFFFF; --ok:#12805A; --ok-soft:#DDF3EA; --warn:#A35B00; --warn-soft:#FDEFD9;
+  --chk-a:#E4E8EF; --chk-b:#F7F8FB;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1118; --surface:#171B25; --sunk:#11141C; --ink:#ECEFF5; --muted:#99A1B4; --line:#2A3040;
+  --accent:#FF7340; --accent-soft:#3A2016; --accent-ink:#1A0E08; --ok:#4CC895; --ok-soft:#123528; --warn:#F2B04E; --warn-soft:#3A2A12;
+  --chk-a:#1E2330; --chk-b:#252B3A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1118; --surface:#171B25; --sunk:#11141C; --ink:#ECEFF5; --muted:#99A1B4; --line:#2A3040;
+  --accent:#FF7340; --accent-soft:#3A2016; --accent-ink:#1A0E08; --ok:#4CC895; --ok-soft:#123528; --warn:#F2B04E; --warn-soft:#3A2A12;
+  --chk-a:#1E2330; --chk-b:#252B3A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--accent);display:grid;place-items:center;transform:rotate(-6deg);box-shadow:3px 3px 0 var(--ink)}
+.logo svg{width:26px;height:26px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,4vw,36px);line-height:1;margin:0;letter-spacing:-.02em}
+.tag{color:var(--muted);margin:4px 0 0;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.stage-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:880px){.stage-card{position:static}}
+.mat{position:relative;width:100%;max-width:460px;margin:0 auto;aspect-ratio:1/1;border-radius:10px;overflow:hidden;
+  background-color:var(--chk-b);background-image:linear-gradient(45deg,var(--chk-a) 25%,transparent 25%,transparent 75%,var(--chk-a) 75%),linear-gradient(45deg,var(--chk-a) 25%,transparent 25%,transparent 75%,var(--chk-a) 75%);background-size:24px 24px;background-position:0 0,12px 12px;
+  outline:1px dashed var(--line);outline-offset:-1px}
+#stage{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+.mat .px{position:absolute;right:8px;bottom:8px;font-size:11px;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--muted);padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
+.mat .hint{position:absolute;left:8px;top:8px;font-size:11px;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:6px}
+.src-name{font-size:13px;color:var(--muted);text-align:center;min-height:1.5em;overflow-wrap:anywhere}
+
+.trim{display:flex;flex-direction:column;gap:10px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px}
+.trim-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.trim-head b{font-family:var(--f-display);font-weight:700}
+.trim-head span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:28px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 10px);overflow:hidden}
+.bar .sel{position:absolute;top:0;bottom:0;background:var(--accent-soft);border:2px solid var(--accent);border-radius:6px}
+.bar .head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.step h2{font-family:var(--f-display);font-size:17px;font-weight:700;margin:0;display:flex;align-items:center;gap:10px}
+.num{width:24px;height:24px;border-radius:7px;background:var(--ink);color:var(--bg);font-size:13px;display:grid;place-items:center;flex:none;font-family:var(--f-body)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > label.lab{font-size:13px;color:var(--muted);min-width:78px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field > span{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.field > span output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text]{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
+input[type=color]{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);padding:2px}
+
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;cursor:pointer;background:var(--sunk);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop strong{font-family:var(--f-display);font-size:16px}
+.drop small{color:var(--muted)}
+
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.toggle input{accent-color:var(--accent);width:18px;height:18px}
+
+.btn{font:inherit;font-weight:500;border-radius:10px;padding:10px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.small{padding:6px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.make{display:grid;gap:8px}
+.make .btn{justify-content:space-between;text-align:left;padding:12px 14px}
+.make .btn .t{display:flex;flex-direction:column}
+.make .btn .t small{font-weight:400;font-size:12px;opacity:.8}
+.make .btn .ext{font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.12)}
+.progress{height:6px;border-radius:999px;background:var(--sunk);overflow:hidden;border:1px solid var(--line)}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.status{font-size:13px;color:var(--muted);min-height:1.4em}
+.note{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
+.note.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+section.block{margin-top:28px}
+section.block > h2{font-family:var(--f-display);font-weight:800;font-size:24px;letter-spacing:-.01em;margin:0 0 4px;text-wrap:balance}
+section.block > p.sub{color:var(--muted);margin:0 0 14px;max-width:65ch}
+
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.item .thumb{aspect-ratio:1/1;border-radius:8px;overflow:hidden;background-color:var(--chk-b);background-image:linear-gradient(45deg,var(--chk-a) 25%,transparent 25%,transparent 75%,var(--chk-a) 75%),linear-gradient(45deg,var(--chk-a) 25%,transparent 25%,transparent 75%,var(--chk-a) 75%);background-size:16px 16px;background-position:0 0,8px 8px;max-width:100%}
+.item .thumb > *{width:100%;height:100%;object-fit:contain;display:block}
+.item .meta{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.item .meta b{color:var(--ink);font-weight:500}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap}
+.item .acts .btn{flex:1}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:22px;color:var(--muted);text-align:center}
+.tray-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+
+.guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.guide{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.guide h3{font-family:var(--f-display);font-size:17px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.guide .fmt{font-family:var(--f-body);font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.guide ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.guide p{margin:0;font-size:13px;color:var(--muted)}
+.specs{width:100%;border-collapse:collapse;font-size:13px}
+.specs td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.specs td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;padding-left:8px}
+
+.sel-in{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);min-width:0;max-width:100%}
+.packs{display:flex;flex-direction:column;gap:12px}
+.pack{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pack.active{border-color:var(--accent)}
+.pack-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.pack-head h3{font-family:var(--f-display);font-size:18px;margin:0;overflow-wrap:anywhere}
+.pack-head span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.pk{position:relative;aspect-ratio:1/1;border-radius:8px;background:var(--sunk);border:1px solid var(--line);overflow:hidden}
+.pk img{width:100%;height:100%;object-fit:contain;display:block}
+.pk button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:13px;line-height:1;cursor:pointer}
+.pk.slot{border-style:dashed;display:grid;place-items:center;color:var(--muted);font-size:12px}
+.pack-acts{display:flex;gap:8px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;pointer-events:none;transition:.2s;max-width:calc(100% - 32px);z-index:20}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V4Z" fill="#fff"/><path d="M15 4v2.5A1.5 1.5 0 0 0 16.5 8H19" stroke="#141826" stroke-width="1.6"/><circle cx="10" cy="11.5" r="1.1" fill="#141826"/><circle cx="14.5" cy="11.5" r="1.1" fill="#141826"/><path d="M9.5 15c1.4 1.3 3.6 1.3 5 0" stroke="#141826" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <div>
+        <h1>Stika Studio</h1>
+        <p class="tag">Kata picha au kipande cha video, ongeza maandishi na sauti, tengeneza stika ya WhatsApp.</p>
+      </div>
+    </div>
+    <div class="chips" id="support"></div>
+  </header>
+
+  <div class="grid">
+    <!-- Stage -->
+    <div class="stage-card">
+      <div class="mat">
+        <canvas id="stage" width="512" height="512" aria-label="Onyesho la stika. Buruta kusogeza picha."></canvas>
+        <span class="hint">Buruta kusogeza · gurudumu kukuza</span>
+        <span class="px">512 × 512</span>
+      </div>
+      <div class="src-name" id="srcName">Mfano — pakia picha au video yako</div>
+      <div class="trim" id="trimBox" hidden>
+        <div class="trim-head"><b id="trimTitle">Kata kipande cha video</b><span id="trimInfo"></span></div>
+        <div class="bar" id="trimBar" aria-hidden="true"><div class="sel" id="trimSel"></div><div class="head" id="trimHead"></div></div>
+        <label class="field" id="startField"><span>Mwanzo <output id="startOut">0.0s</output></span><input type="range" id="start" min="0" max="10" step="0.05" value="0"></label>
+        <label class="field"><span>Urefu wa kipande <output id="lenOut">3.0s</output></span><input type="range" id="len" min="0.5" max="10" step="0.1" value="3"></label>
+      </div>
+    </div>
+
+    <!-- Workflow -->
+    <div class="panel">
+      <div class="step">
+        <h2><span class="num">1</span>Chagua picha au video</h2>
+        <label class="drop" id="drop" for="file">
+          <strong>Bofya au buruta faili hapa</strong>
+          <small>JPG, PNG, WebP, MP4, MOV, WebM</small>
+        </label>
+        <input type="file" id="file" accept="image/*,video/*" hidden>
+      </div>
+
+      <div class="step">
+        <h2><span class="num">2</span>Kata na upange</h2>
+        <div class="row"><label class="lab">Umbo</label>
+          <div class="seg" id="shapeSeg">
+            <button type="button" data-v="square">Mraba</button>
+            <button type="button" data-v="rounded" aria-pressed="true">Pembe laini</button>
+            <button type="button" data-v="circle">Duara</button>
+          </div>
+        </div>
+        <div class="row"><label class="lab">Ukubwa</label>
+          <div class="seg" id="fitSeg">
+            <button type="button" data-v="cover" aria-pressed="true">Jaza umbo</button>
+            <button type="button" data-v="contain">Onyesha yote</button>
+          </div>
+        </div>
+        <label class="field"><span>Kuza <output id="zoomOut">100%</output></span><input type="range" id="zoom" min="0.5" max="4" step="0.01" value="1"></label>
+        <div class="row" style="justify-content:space-between">
+          <label class="toggle"><input type="checkbox" id="outline" checked> Mpaka mweupe kuzunguka</label>
+          <button type="button" class="btn small" id="resetView">Rudisha katikati</button>
+        </div>
+      </div>
+
+      <div class="step">
+        <h2><span class="num">3</span>Maandishi</h2>
+        <input type="text" id="text" maxlength="60" placeholder="Mf. Mambo vipi!" value="Mambo vipi!">
+        <div class="row"><label class="lab">Mahali</label>
+          <div class="seg" id="posSeg">
+            <button type="button" data-v="top">Juu</button>
+            <button type="button" data-v="bottom" aria-pressed="true">Chini</button>
+          </div>
+          <label class="toggle" style="margin-left:auto"><input type="checkbox" id="caps" checked> HERUFI KUBWA</label>
+        </div>
+        <div class="row">
+          <label class="field" style="flex:1;min-width:160px"><span>Ukubwa wa herufi <output id="sizeOut">64</output></span><input type="range" id="tsize" min="28" max="110" step="1" value="64"></label>
+          <label class="field"><span>Rangi</span><input type="color" id="tcolor" value="#ffffff"></label>
+        </div>
+      </div>
+
+      <div class="step">
+        <h2><span class="num">4</span>Sauti ya stika</h2>
+        <div class="seg" id="audioSeg">
+          <button type="button" data-v="none" aria-pressed="true">Bila sauti</button>
+          <button type="button" data-v="video" id="audVideoBtn" disabled>Sauti ya video</button>
+          <button type="button" data-v="file">Faili la sauti</button>
+        </div>
+        <div id="audioFileBox" hidden class="field">
+          <button type="button" class="btn" id="audioPick">Chagua sauti (MP3, M4A, voice note)</button>
+          <input type="file" id="audioFile" accept="audio/*,.opus,.ogg,.m4a,.mp3" hidden>
+          <div class="status" id="audioName"></div>
+          <label class="field" id="audioStartField" hidden><span>Sauti ianze sekunde <output id="aStartOut">0.0s</output></span><input type="range" id="aStart" min="0" max="10" step="0.05" value="0"></label>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <button type="button" class="btn small" id="preview">▶ Sikiliza kipande</button>
+          <label class="row" style="gap:6px;font-size:13px;color:var(--muted)">Rangi ya nyuma ya klipu <input type="color" id="clipBg" value="#ffffff"></label>
+        </div>
+        <p class="note" style="margin:0">Sauti inaingia kwenye <b>klipu ya MP4</b> pekee. Ukiifungua kwenye kitengeneza-stika cha WhatsApp, utapata stika yenye sauti.</p>
+      </div>
+
+      <div class="step">
+        <h2><span class="num">5</span>Tengeneza</h2>
+        <div class="make">
+          <button type="button" class="btn primary" id="mkSound"><span class="t">Stika yenye sauti<small>Klipu fupi ya mraba, ina sauti</small></span><span class="ext" id="clipExt">MP4</span></button>
+          <button type="button" class="btn" id="mkAnim"><span class="t">Stika inayocheza<small>Haina sauti · chini ya 500 KB</small></span><span class="ext">WEBP</span></button>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn" id="mkStatic" style="flex:1"><span class="t">Stika ya picha<small>Chini ya 100 KB</small></span><span class="ext">WEBP</span></button>
+            <button type="button" class="btn" id="mkPng" style="flex:1"><span class="t">Picha safi<small>Kwa “Unda stika”</small></span><span class="ext">PNG</span></button>
+          </div>
+        </div>
+        <div class="row" style="gap:8px"><span style="font-size:13px;color:var(--muted)">Fremu kwa sekunde (WebP)</span>
+          <div class="seg" id="fpsSeg"><button type="button" data-v="8">8</button><button type="button" data-v="12" aria-pressed="true">12</button><button type="button" data-v="15">15</button></div>
+        </div>
+        <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+        <div class="status" id="status" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block">
+    <div class="tray-bar">
+      <div>
+        <h2 style="font-family:var(--f-display);font-weight:800;font-size:24px;margin:0">Stika zangu</h2>
+        <p class="sub" style="color:var(--muted);margin:2px 0 0">Zinakaa hapa mpaka ufunge ukurasa. Hifadhi unazotaka kutumia.</p>
+      </div>
+      <button type="button" class="btn" id="zipAll" disabled>Hifadhi zote (.zip)</button>
+    </div>
+    <div class="tray" id="tray"></div>
+    <div class="empty" id="trayEmpty">Bado hujatengeneza stika. Chagua aina katika hatua ya 5.</div>
+  </section>
+
+  <section class="block" id="packsBlock" hidden>
+    <h2>Pakiti zangu</h2>
+    <p class="sub">Kusanya stika 3 hadi 30 za aina moja (zote za picha au zote zinazocheza), kisha bofya “Ongeza kwenye WhatsApp”.</p>
+    <div class="step" style="margin-bottom:12px">
+      <div class="row">
+        <input type="text" id="packName" maxlength="40" placeholder="Jina la pakiti, mf. Vibe za Dar" style="flex:2;min-width:180px">
+        <input type="text" id="packPub" maxlength="40" placeholder="Mtengenezaji" style="flex:1;min-width:140px">
+        <button type="button" class="btn primary" id="packCreate">Tengeneza pakiti</button>
+      </div>
+      <div class="row">
+        <label class="lab" for="packSel">Weka stika kwenye</label>
+        <select id="packSel" class="sel-in"></select>
+        <label class="lab" for="emoji" style="min-width:0">Emoji</label>
+        <select id="emoji" class="sel-in">
+          <option>😂</option><option>😍</option><option>😎</option><option>🔥</option><option>👍</option><option>🙏</option><option>😭</option><option>😡</option><option>🥳</option><option>❤️</option><option>😴</option><option>🤔</option>
+        </select>
+      </div>
+    </div>
+    <div class="packs" id="packs"></div>
+  </section>
+
+  <section class="block">
+    <h2>Kuweka stika WhatsApp</h2>
+    <p class="sub">WhatsApp hairuhusu tovuti kuongeza stika moja kwa moja. Unahifadhi faili, kisha unalifungua ndani ya WhatsApp.</p>
+    <div class="guides">
+      <div class="guide">
+        <h3>Stika yenye sauti <span class="fmt">MP4</span></h3>
+        <ol>
+          <li>Hifadhi klipu kwenye simu yako.</li>
+          <li>WhatsApp → fungua chati → aikoni ya stika.</li>
+          <li>Gusa <b>Unda stika</b>, chagua video uliyohifadhi.</li>
+          <li>Washa sauti / chagua track ya sauti, kisha tuma.</li>
+          <li>Gusa stika uliyotuma → <b>Ongeza kwenye vipendwa</b>.</li>
+        </ol>
+        <p>Stika zenye sauti zinasambazwa kwa awamu kwenye Android na iPhone. Kama huoni chaguo la sauti, sasisha WhatsApp au subiri ikufikie.</p>
+      </div>
+      <div class="guide">
+        <h3>Stika ya picha <span class="fmt">PNG</span></h3>
+        <ol>
+          <li>Hifadhi PNG (inabaki na uwazi wa nyuma).</li>
+          <li>WhatsApp → aikoni ya stika → <b>Unda stika</b>.</li>
+          <li>Chagua picha, tuma, kisha iongeze kwenye vipendwa.</li>
+        </ol>
+        <p>Kwenye WhatsApp Web au Desktop: aikoni ya stika → <b>Unda</b> → pakia picha.</p>
+      </div>
+      <div class="guide">
+        <h3>Pakiti nzima <span class="fmt">WEBP</span></h3>
+        <p>Kitufe cha “Ongeza kwenye WhatsApp” kinahitaji app ya Android au iOS inayotumia mfumo rasmi wa stika wa WhatsApp. Faili za WebP za hapa tayari zinafuata vipimo vyake.</p>
+        <table class="specs">
+          <tr><td>Ukubwa</td><td>512 × 512 px</td></tr>
+          <tr><td>Stika ya picha</td><td>≤ 100 KB</td></tr>
+          <tr><td>Stika inayocheza</td><td>≤ 500 KB, ≤ 10 s</td></tr>
+          <tr><td>Stika kwa pakiti</td><td>3 – 30</td></tr>
+          <tr><td>Aikoni ya pakiti</td><td>96 × 96 PNG</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<video id="vid" playsinline muted preload="auto" hidden></video>
+
+<script>
+(() => {
+const S = 512;
+const App = window.Android || null;
+const $ = s => document.querySelector(s);
+const cv = $('#stage'), ctx = cv.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+const work = mk(), wctx = work.getContext('2d');
+const recCv = mk(), rctx = recCv.getContext('2d');
+const vid = $('#vid');
+const aud = new Audio(); aud.preload = 'auto';
+
+const st = { src:null, fit:'cover', zoom:1, ox:0, oy:0, shape:'rounded', outline:true,
+  text:'Mambo vipi!', textPos:'bottom', textSize:64, textColor:'#ffffff', caps:true,
+  start:0, len:3, audioMode:'none', audioStart:0, audioReady:false, clipBg:'#ffffff', fps:12 };
+let busy = false, recording = false;
+
+/* ---------- capability checks ---------- */
+const webpOK = (() => { try { return mk().toDataURL('image/webp').startsWith('data:image/webp'); } catch { return false; } })();
+const recOK = !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+function pickMime(){
+  const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {} }
+  return '';
+}
+const clipMime = recOK ? pickMime() : '';
+const clipExt = clipMime.includes('mp4') ? 'mp4' : 'webm';
+$('#clipExt').textContent = clipExt.toUpperCase();
+(function chips(){
+  const box = $('#support');
+  const add = (t, cls) => { const s = document.createElement('span'); s.className = 'chip ' + cls; s.textContent = t; box.appendChild(s); };
+  add(webpOK ? 'WebP ✓' : 'WebP haipatikani', webpOK ? 'ok' : 'warn');
+  add(recOK ? 'Klipu ya ' + clipExt.toUpperCase() + ' ✓' : 'Klipu haipatikani', recOK ? 'ok' : 'warn');
+  if (!webpOK) add('Tumia Chrome au Firefox kwa WebP', '');
+})();
+
+/* ---------- sample source ---------- */
+function sample(){
+  const c = document.createElement('canvas'); c.width = 800; c.height = 640; const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0,0,0,640); sky.addColorStop(0,'#3FB6E8'); sky.addColorStop(1,'#B7E9F7');
+  g.fillStyle = sky; g.fillRect(0,0,800,640);
+  g.fillStyle = '#2E9E5B'; g.beginPath(); g.ellipse(400,700,620,260,0,0,Math.PI*2); g.fill();
+  g.fillStyle = '#FFC93C'; g.beginPath(); g.arc(400,300,170,0,Math.PI*2); g.fill();
+  g.strokeStyle = '#FFC93C'; g.lineWidth = 16; g.lineCap = 'round';
+  for (let i=0;i<12;i++){ const a=i*Math.PI/6; g.beginPath(); g.moveTo(400+Math.cos(a)*200,300+Math.sin(a)*200); g.lineTo(400+Math.cos(a)*250,300+Math.sin(a)*250); g.stroke(); }
+  g.fillStyle = '#141826';
+  g.beginPath(); g.ellipse(340,265,18,26,0,0,Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(460,265,18,26,0,0,Math.PI*2); g.fill();
+  g.strokeStyle = '#141826'; g.lineWidth = 14; g.beginPath(); g.arc(400,320,80,0.15*Math.PI,0.85*Math.PI); g.stroke();
+  g.fillStyle = '#FF8A65'; g.globalAlpha=.7; g.beginPath(); g.arc(310,330,26,0,7); g.arc(490,330,26,0,7); g.fill(); g.globalAlpha=1;
+  return { type:'image', el:c, w:800, h:640, name:'Mfano — pakia picha au video yako', sample:true };
+}
+
+/* ---------- rendering ---------- */
+function shapePath(c, inset){
+  const a = inset, b = S - 2*inset;
+  c.beginPath();
+  if (st.shape === 'circle') c.arc(S/2, S/2, b/2, 0, Math.PI*2);
+  else if (st.shape === 'rounded') { const r = b*0.2;
+    c.moveTo(a+r,a); c.arcTo(a+b,a,a+b,a+b,r); c.arcTo(a+b,a+b,a,a+b,r); c.arcTo(a,a+b,a,a,r); c.arcTo(a,a,a+b,a,r); c.closePath(); }
+  else c.rect(a,a,b,b);
+}
+function drawSource(c, inset){
+  const s = st.src; if (!s) return;
+  if (s.type === 'video' && vid.readyState < 2) return;
+  const B = S - 2*inset;
+  const base = (st.fit === 'cover' ? Math.max : Math.min)(B/s.w, B/s.h);
+  const k = base * st.zoom, dw = s.w*k, dh = s.h*k;
+  c.drawImage(s.el, (S-dw)/2 + st.ox, (S-dh)/2 + st.oy, dw, dh);
+}
+function wrapLines(c, text, maxW){
+  const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words){ const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines.slice(0,3);
+}
+function drawText(c, inset){
+  let t = st.text.trim(); if (!t) return;
+  if (st.caps) t = t.toUpperCase();
+  let size = st.textSize;
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  c.font = `${size}px Anton, Impact, "Arial Black", sans-serif`;
+  const lines = wrapLines(c, t, S - 2*inset - 20);
+  const lh = size * 1.08;
+  const dark = parseInt(st.textColor.slice(1),16) < 0x444444;
+  let y = st.textPos === 'top' ? inset + 14 + size : S - inset - 18 - lh*(lines.length-1);
+  for (const ln of lines){
+    c.lineWidth = Math.max(6, size*0.2); c.strokeStyle = dark ? '#ffffff' : '#141826';
+    c.strokeText(ln, S/2, y); c.fillStyle = st.textColor; c.fillText(ln, S/2, y); y += lh;
+  }
+}
+function render(c, bg){
+  c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,S,S);
+  if (bg){ c.fillStyle = bg; c.fillRect(0,0,S,S); }
+  const inset = st.outline ? 18 : 4;
+  if (st.outline){ c.save(); shapePath(c, inset); c.lineWidth = 24; c.strokeStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.stroke(); c.restore(); }
+  c.save(); shapePath(c, inset); c.clip(); drawSource(c, inset); c.restore();
+  if (st.outline){ c.save(); shapePath(c, inset); c.lineWidth = 24; c.strokeStyle = '#fff'; c.stroke(); c.restore(); }
+  drawText(c, inset);
+}
+
+/* ---------- loop ---------- */
+function tick(){
+  if (!busy){
+    const s = st.src;
+    if (s && s.type === 'video' && !recording && !vid.paused){
+      if (vid.currentTime >= st.start + st.len || vid.currentTime < st.start - 0.25) vid.currentTime = st.start;
+    }
+    render(ctx, null);
+    if (recording) render(rctx, st.clipBg);
+    updateHead();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- source loading ---------- */
+let srcUrl = null;
+function resetView(){ st.zoom = 1; st.ox = 0; st.oy = 0; $('#zoom').value = 1; $('#zoomOut').textContent = '100%'; }
+async function loadFile(f){
+  if (!f) return;
+  if (f.type.startsWith('audio/')) { loadAudio(f); return; }
+  if (srcUrl) URL.revokeObjectURL(srcUrl);
+  srcUrl = URL.createObjectURL(f);
+  try {
+    if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)){
+      vid.src = srcUrl; vid.muted = !actx;
+      await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('video')); });
+      st.src = { type:'video', el:vid, w:vid.videoWidth, h:vid.videoHeight, name:f.name, dur:vid.duration };
+      st.start = 0; st.len = Math.min(3, vid.duration || 3);
+      if (st.audioMode === 'none') setAudioMode('video');
+      vid.currentTime = 0; vid.play().catch(()=>{});
+    } else {
+      const img = new Image(); img.src = srcUrl; await img.decode();
+      vid.pause();
+      st.src = { type:'image', el:img, w:img.naturalWidth, h:img.naturalHeight, name:f.name };
+      if (st.audioMode === 'video') setAudioMode('none');
+    }
+    resetView(); syncUI();
+    toast('Imepakiwa: ' + f.name);
+  } catch { toast('Faili hili halifunguki. Jaribu JPG, PNG au MP4.'); }
+}
+function loadAudio(f){
+  aud.src = URL.createObjectURL(f);
+  aud.onloadedmetadata = () => { st.audioReady = true; const m = Math.max(0, aud.duration - 0.5);
+    $('#aStart').max = m.toFixed(2); $('#audioStartField').hidden = !(m > 0); syncUI(); };
+  $('#audioName').textContent = f.name;
+  setAudioMode('file');
+}
+
+/* ---------- UI wiring ---------- */
+function seg(id, key, cb){
+  const el = $(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    st[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; cb && cb(); });
+}
+function pressSeg(id, v){ $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === String(v) ? 'true' : 'false')); }
+seg('#shapeSeg','shape'); seg('#fitSeg','fit'); seg('#posSeg','textPos'); seg('#fpsSeg','fps');
+seg('#audioSeg','audioMode', () => setAudioMode(st.audioMode));
+function setAudioMode(m){
+  st.audioMode = m; pressSeg('#audioSeg', m);
+  $('#audioFileBox').hidden = m !== 'file';
+  applyGains(); syncUI();
+}
+$('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files||[])][0]; if (f) loadFile(f); });
+$('#audioPick').addEventListener('click', () => $('#audioFile').click());
+$('#audioFile').addEventListener('change', e => { if (e.target.files[0]) loadAudio(e.target.files[0]); e.target.value=''; });
+
+$('#zoom').addEventListener('input', e => { st.zoom = +e.target.value; $('#zoomOut').textContent = Math.round(st.zoom*100) + '%'; });
+$('#outline').addEventListener('change', e => st.outline = e.target.checked);
+$('#resetView').addEventListener('click', resetView);
+$('#text').addEventListener('input', e => st.text = e.target.value);
+$('#caps').addEventListener('change', e => st.caps = e.target.checked);
+$('#tsize').addEventListener('input', e => { st.textSize = +e.target.value; $('#sizeOut').textContent = st.textSize; });
+$('#tcolor').addEventListener('input', e => st.textColor = e.target.value);
+$('#clipBg').addEventListener('input', e => st.clipBg = e.target.value);
+$('#aStart').addEventListener('input', e => { st.audioStart = +e.target.value; $('#aStartOut').textContent = st.audioStart.toFixed(1) + 's'; });
+$('#start').addEventListener('input', e => { st.start = +e.target.value; clampTrim(); if (st.src?.type==='video') vid.currentTime = st.start; trimText(); });
+$('#len').addEventListener('input', e => { st.len = +e.target.value; clampTrim(); trimText(); });
+
+// drag to pan, wheel to zoom
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const k = S / cv.getBoundingClientRect().width;
+  st.ox += (e.clientX - drag.x) * k; st.oy += (e.clientY - drag.y) * k; drag = { x:e.clientX, y:e.clientY }; });
+cv.addEventListener('pointerup', () => drag = null); cv.addEventListener('pointercancel', () => drag = null);
+cv.addEventListener('wheel', e => { e.preventDefault(); st.zoom = Math.min(4, Math.max(0.5, st.zoom * (e.deltaY < 0 ? 1.06 : 0.94)));
+  $('#zoom').value = st.zoom; $('#zoomOut').textContent = Math.round(st.zoom*100) + '%'; }, { passive:false });
+
+function maxLen(){ const s = st.src; return s?.type === 'video' ? Math.min(10, s.dur || 10) : 10; }
+function clampTrim(){
+  const s = st.src;
+  if (s?.type === 'video'){ const d = s.dur || 10; st.len = Math.min(st.len, maxLen()); st.start = Math.min(st.start, Math.max(0, d - st.len)); }
+  $('#start').value = st.start; $('#len').value = st.len;
+}
+function trimText(){
+  $('#startOut').textContent = st.start.toFixed(1) + 's'; $('#lenOut').textContent = st.len.toFixed(1) + 's';
+  const s = st.src;
+  if (s?.type === 'video'){ const d = s.dur || 1;
+    $('#trimInfo').textContent = `${st.start.toFixed(1)}s → ${(st.start+st.len).toFixed(1)}s ya ${d.toFixed(1)}s`;
+    $('#trimSel').style.left = (st.start/d*100) + '%'; $('#trimSel').style.width = (st.len/d*100) + '%';
+  } else $('#trimInfo').textContent = `Klipu ya ${st.len.toFixed(1)}s`;
+}
+function updateHead(){ const s = st.src; if (s?.type === 'video' && s.dur) $('#trimHead').style.left = (vid.currentTime / s.dur * 100) + '%'; }
+function syncUI(){
+  const s = st.src, isVid = s?.type === 'video';
+  $('#srcName').textContent = s ? s.name : '';
+  $('#audVideoBtn').disabled = !isVid;
+  const showTrim = isVid || st.audioMode === 'file';
+  $('#trimBox').hidden = !showTrim;
+  $('#trimTitle').textContent = isVid ? 'Kata kipande cha video' : 'Urefu wa klipu yenye sauti';
+  $('#startField').hidden = !isVid; $('#trimBar').hidden = !isVid;
+  if (isVid){ $('#start').max = Math.max(0, (s.dur||1) - 0.5).toFixed(2); }
+  $('#len').max = maxLen().toFixed(1);
+  clampTrim(); trimText();
+  $('#mkAnim').disabled = !isVid || !webpOK;
+  $('#mkStatic').disabled = !webpOK;
+  $('#mkSound').disabled = !recOK || !s;
+}
+
+/* ---------- audio graph ---------- */
+let actx = null, vidGain, fileGain, mix, monitor, dest;
+function ensureAudio(){
+  if (actx){ actx.resume(); return true; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  try {
+    actx = new AC();
+    mix = actx.createGain(); monitor = actx.createGain(); monitor.gain.value = 0;
+    dest = actx.createMediaStreamDestination();
+    mix.connect(monitor); monitor.connect(actx.destination); mix.connect(dest);
+    vidGain = actx.createGain(); fileGain = actx.createGain();
+    actx.createMediaElementSource(vid).connect(vidGain); vidGain.connect(mix);
+    actx.createMediaElementSource(aud).connect(fileGain); fileGain.connect(mix);
+    vid.muted = false; applyGains(); return true;
+  } catch { return false; }
+}
+function applyGains(){ if (!actx) return; vidGain.gain.value = st.audioMode === 'video' ? 1 : 0; fileGain.gain.value = st.audioMode === 'file' ? 1 : 0; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function seek(v, t){
+  return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; v.removeEventListener('seeked', fin); res(); };
+    v.addEventListener('seeked', fin); v.currentTime = Math.max(0, Math.min(t, (v.duration || t+1) - 0.02)); setTimeout(fin, 1500); });
+}
+async function positionMedia(){
+  if (st.src?.type === 'video'){ vid.pause(); await seek(vid, st.start); }
+  if (st.audioMode === 'file' && st.audioReady){ aud.pause(); aud.currentTime = st.audioStart; }
+}
+async function playMedia(){
+  const p = [];
+  if (st.src?.type === 'video') p.push(vid.play());
+  if (st.audioMode === 'file' && st.audioReady) p.push(aud.play());
+  await Promise.all(p.map(x => x.catch(()=>{})));
+}
+let previewing = false;
+$('#preview').addEventListener('click', async () => {
+  if (previewing || busy || recording) return;
+  if (st.audioMode === 'none') return toast('Chagua chanzo cha sauti kwanza (hatua ya 4).');
+  if (st.audioMode === 'file' && !st.audioReady) return toast('Chagua faili la sauti kwanza.');
+  if (!ensureAudio()) return toast('Kivinjari hiki hakiwezi kucheza sauti hapa.');
+  previewing = true; recording = true; // pause loop-reset while previewing
+  await positionMedia(); monitor.gain.value = 1; await playMedia();
+  await sleep(st.len * 1000);
+  monitor.gain.value = 0; aud.pause(); recording = false; previewing = false;
+});
+
+/* ---------- WebP encoding ---------- */
+const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+async function staticWebp(){
+  render(wctx, null);
+  for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25]){
+    const b = await toBlob(work, 'image/webp', q);
+    if (b && b.size <= 100*1024) return b;
+  }
+  return null;
+}
+function readChunks(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = []; let p = 12;
+  while (p + 8 <= u8.length){
+    const id = String.fromCharCode(u8[p],u8[p+1],u8[p+2],u8[p+3]), sz = dv.getUint32(p+4, true);
+    out.push({ id, data:u8.subarray(p+8, p+8+sz) }); p += 8 + sz + (sz & 1);
+  }
+  return out;
+}
+function chunk(id, data){
+  const b = new Uint8Array(8 + data.length + (data.length & 1));
+  for (let i=0;i<4;i++) b[i] = id.charCodeAt(i);
+  new DataView(b.buffer).setUint32(4, data.length, true); b.set(data, 8); return b;
+}
+function concat(arr){ const n = arr.reduce((a,x)=>a+x.length,0), o = new Uint8Array(n); let p = 0; for (const x of arr){ o.set(x,p); p += x.length; } return o; }
+function u24(b,o,v){ b[o]=v&255; b[o+1]=(v>>8)&255; b[o+2]=(v>>16)&255; }
+function muxWebp(frames, durMs){
+  const parts = [];
+  const vp8x = new Uint8Array(10); vp8x[0] = 0x12; u24(vp8x,4,S-1); u24(vp8x,7,S-1); parts.push(chunk('VP8X', vp8x));
+  parts.push(chunk('ANIM', new Uint8Array(6))); // transparent bg, loop forever
+  for (const f of frames){
+    const body = concat(readChunks(f).filter(c => c.id === 'ALPH' || c.id === 'VP8 ' || c.id === 'VP8L').map(c => chunk(c.id, c.data)));
+    const h = new Uint8Array(16); u24(h,6,S-1); u24(h,9,S-1); u24(h,12,durMs); h[15] = 0x02;
+    parts.push(chunk('ANMF', concat([h, body])));
+  }
+  const total = parts.reduce((a,p)=>a+p.length,0), head = new Uint8Array(12);
+  head.set([82,73,70,70]); new DataView(head.buffer).setUint32(4, total + 4, true); head.set([87,69,66,80], 8);
+  return new Blob([head, ...parts], { type:'image/webp' });
+}
+async function encodeFrames(bitmaps, step, q, onP){
+  const frames = [];
+  for (let i = 0; i < bitmaps.length; i += step){
+    wctx.clearRect(0,0,S,S); wctx.drawImage(bitmaps[i], 0, 0);
+    const b = await toBlob(work, 'image/webp', q);
+    frames.push(new Uint8Array(await b.arrayBuffer())); onP && onP(i / bitmaps.length);
+  }
+  return frames;
+}
+
+/* ---------- progress / status ---------- */
+const prog = v => $('#prog').style.width = Math.round(v*100) + '%';
+const status = t => $('#status').textContent = t;
+function lock(on){ ['#mkSound','#mkAnim','#mkStatic','#mkPng','#preview'].forEach(id => $(id).disabled = on); if (!on) syncUI(); }
+
+/* ---------- makers ---------- */
+$('#mkStatic').addEventListener('click', async () => {
+  lock(true); status('Inatengeneza stika ya picha…'); prog(.4);
+  const b = await staticWebp(); prog(1);
+  if (b) { addItem(b, 'webp', 'Picha', 100); status(`Tayari: ${kb(b.size)}`); }
+  else status('Imeshindikana kubana chini ya 100 KB. Punguza maandishi au undani.');
+  lock(false); setTimeout(()=>prog(0), 800);
+});
+$('#mkPng').addEventListener('click', async () => {
+  render(wctx, null); const b = await toBlob(work, 'image/png');
+  addItem(b, 'png', 'PNG', 0); status(`PNG tayari: ${kb(b.size)}`);
+});
+$('#mkAnim').addEventListener('click', async () => {
+  if (st.src?.type !== 'video') return;
+  lock(true); busy = true; vid.pause();
+  const fps = st.fps, n = Math.max(2, Math.round(st.len * fps)), bitmaps = [];
+  try {
+    status('Inachukua fremu…');
+    for (let i = 0; i < n; i++){
+      await seek(vid, st.start + i / fps);
+      render(wctx, null); render(ctx, null);
+      bitmaps.push(await createImageBitmap(work)); prog(i / n * 0.4);
+    }
+    let result = null, used = '';
+    const tries = [[1,.8],[1,.65],[1,.5],[1,.38],[2,.6],[2,.45],[2,.32],[3,.4],[3,.28]];
+    for (const [step, q] of tries){
+      status(`Inabana (ubora ${Math.round(q*100)}%${step>1?`, fremu 1 kati ya ${step}`:''})…`);
+      const frames = await encodeFrames(bitmaps, step, q, p => prog(0.4 + p*0.6));
+      const blob = muxWebp(frames, Math.round(1000 * step / fps));
+      if (blob.size <= 500*1024){ result = blob; used = `${frames.length} fremu`; break; }
+    }
+    if (result){ addItem(result, 'webp', 'Inacheza', 500); status(`Tayari: ${kb(result.size)} · ${used} · ${st.len.toFixed(1)}s`); }
+    else status('Bado ni kubwa kuliko 500 KB. Fupisha kipande au chagua fremu 8.');
+  } catch (e) { status('Imeshindikana kutengeneza WebP inayocheza kwenye kivinjari hiki.'); }
+  bitmaps.forEach(b => b.close && b.close());
+  busy = false; prog(1); setTimeout(()=>prog(0), 800); vid.play().catch(()=>{}); lock(false);
+});
+$('#mkSound').addEventListener('click', async () => {
+  if (!recOK) return;
+  if (st.audioMode === 'file' && !st.audioReady) return toast('Chagua faili la sauti kwanza.');
+  const withAudio = st.audioMode !== 'none' && ensureAudio();
+  if (st.audioMode === 'none') toast('Hakuna sauti iliyochaguliwa, klipu itakuwa kimya.');
+  lock(true); status('Inarekodi klipu…'); recording = true;
+  await positionMedia();
+  render(rctx, st.clipBg);
+  const vs = recCv.captureStream(30);
+  const tracks = [...vs.getVideoTracks()];
+  if (withAudio) tracks.push(...dest.stream.getAudioTracks());
+  const chunks = []; let rec;
+  try { rec = new MediaRecorder(new MediaStream(tracks), clipMime ? { mimeType:clipMime, videoBitsPerSecond:2500000 } : undefined); }
+  catch { recording = false; lock(false); return status('Kivinjari hiki hakiwezi kurekodi klipu.'); }
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start(100); await playMedia();
+  const t0 = performance.now(), dur = st.len * 1000;
+  while (performance.now() - t0 < dur){ prog((performance.now()-t0)/dur); await sleep(50); }
+  rec.stop(); await stopped;
+  aud.pause(); vs.getTracks().forEach(t => t.stop());
+  recording = false; prog(1); setTimeout(()=>prog(0), 800);
+  const blob = new Blob(chunks, { type: (rec.mimeType || clipMime || 'video/webm').split(';')[0] });
+  addItem(blob, clipExt, 'Yenye sauti', 0);
+  status(`Klipu tayari: ${kb(blob.size)} · ${st.len.toFixed(1)}s${withAudio ? ' · ina sauti' : ''}`);
+  if (st.src?.type === 'video') vid.play().catch(()=>{});
+  lock(false);
+});
+
+/* ---------- tray ---------- */
+const items = []; let counter = 0;
+const kb = n => n < 1024*1024 ? (n/1024).toFixed(0) + ' KB' : (n/1048576).toFixed(1) + ' MB';
+function addItem(blob, ext, kind, limitKb){
+  counter++;
+  const it = { id:counter, blob, ext, kind, limitKb, url:URL.createObjectURL(blob), name:`stika-${String(counter).padStart(2,'0')}.${ext}` };
+  items.unshift(it); renderTray();
+  document.getElementById('tray').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function renderTray(){
+  const tray = $('#tray'); tray.textContent = '';
+  $('#trayEmpty').hidden = items.length > 0; $('#zipAll').disabled = items.length === 0;
+  for (const it of items){
+    const d = document.createElement('div'); d.className = 'item';
+    const th = document.createElement('div'); th.className = 'thumb';
+    const media = /mp4|webm/.test(it.ext) ? Object.assign(document.createElement('video'), { src:it.url, muted:true, loop:true, autoplay:true, playsInline:true, controls:false }) : Object.assign(document.createElement('img'), { src:it.url, alt:it.name });
+    if (media.tagName === 'VIDEO'){ media.addEventListener('click', () => { media.muted = !media.muted; }); media.title = 'Gusa kuwasha/kuzima sauti'; }
+    th.appendChild(media);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const k = document.createElement('b'); k.textContent = it.kind;
+    const sz = document.createElement('span');
+    const ok = !it.limitKb || it.blob.size <= it.limitKb*1024;
+    sz.textContent = kb(it.blob.size) + (it.limitKb ? (ok ? ' ✓' : ' ⚠') : '');
+    sz.style.color = it.limitKb ? (ok ? 'var(--ok)' : 'var(--warn)') : '';
+    meta.append(k, sz);
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const sv = document.createElement('button'); sv.className = 'btn small' + (App && it.ext === 'webp' ? '' : ' primary'); sv.type = 'button';
+    sv.textContent = App ? 'Gallery' : 'Hifadhi';
+    sv.addEventListener('click', () => App ? saveGallery(it) : saveBlob(it.name, it.blob));
+    if (App && it.ext === 'webp' && (!it.limitKb || it.blob.size <= it.limitKb*1024)){
+      const ap = document.createElement('button'); ap.className = 'btn small primary'; ap.type = 'button'; ap.textContent = '+ Pakiti';
+      ap.addEventListener('click', () => addToPack(it)); acts.append(ap);
+    }
+    if (!App && canShareFile(it)){
+      const sh = document.createElement('button'); sh.className = 'btn small primary'; sh.type = 'button'; sh.textContent = 'Shiriki';
+      sh.addEventListener('click', () => shareItem(it)); acts.append(sh);
+      sv.className = 'btn small';
+    }
+    const rm = document.createElement('button'); rm.className = 'btn small'; rm.type = 'button'; rm.textContent = 'Futa'; rm.setAttribute('aria-label', 'Futa ' + it.name);
+    rm.addEventListener('click', () => { URL.revokeObjectURL(it.url); items.splice(items.indexOf(it), 1); renderTray(); });
+    acts.append(sv, rm);
+    d.append(th, meta, acts); tray.appendChild(d);
+  }
+}
+
+/* ---------- saving ---------- */
+let dlP = null;
+function getDownloads(){ return dlP || (dlP = (window.claude && claude.use) ? claude.use('downloads').catch(() => null) : Promise.resolve(null)); }
+getDownloads();
+/* Web Share: tuma faili moja kwa moja kwenye WhatsApp (simu) */
+function fileOf(it){ return new File([it.blob], it.name, { type: mimeOf(it.ext) }); }
+function canShareFile(it){ try { return !!(navigator.canShare && navigator.canShare({ files:[fileOf(it)] })); } catch { return false; } }
+async function shareItem(it){
+  try { await navigator.share({ files:[fileOf(it)], title:'Stika' }); }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Kushiriki hakukufanikiwa. Tumia “Hifadhi”.'); }
+}
+async function saveBlob(name, blob){
+  const d = await getDownloads();
+  if (!d){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    return toast('Imepakuliwa: ' + name);
+  }
+  try { await d.save({ filename:name, data:blob }); toast('Imehifadhiwa: ' + name); }
+  catch (e) {
+    const m = { declined:'Umesitisha kuhifadhi.', rate_limited:'Subiri kidogo, kisha jaribu tena.', host_unavailable:'App hii haiwezi kuhifadhi faili. Fungua ukurasa kwenye kivinjari au kompyuta.', rejected_extension:'Aina hii ya faili hairuhusiwi hapa.' };
+    toast(m[e && e.code] || 'Kuhifadhi hakupatikani hapa.');
+  }
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n=0;n<256;n++){ let c=n; for (let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u){ let c = 0xFFFFFFFF; for (let i=0;i<u.length;i++) c = CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zip(files){
+  const enc = new TextEncoder(), locals = [], cents = []; let off = 0;
+  for (const f of files){
+    const nb = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const L = new Uint8Array(30 + nb.length), lv = new DataView(L.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true); lv.setUint16(12,33,true);
+    lv.setUint32(14,crc,true); lv.setUint32(18,n,true); lv.setUint32(22,n,true); lv.setUint16(26,nb.length,true); L.set(nb,30);
+    const C = new Uint8Array(46 + nb.length), cvw = new DataView(C.buffer);
+    cvw.setUint32(0,0x02014b50,true); cvw.setUint16(4,20,true); cvw.setUint16(6,20,true); cvw.setUint16(8,0x0800,true); cvw.setUint16(14,33,true);
+    cvw.setUint32(16,crc,true); cvw.setUint32(20,n,true); cvw.setUint32(24,n,true); cvw.setUint16(28,nb.length,true); cvw.setUint32(42,off,true); C.set(nb,46);
+    locals.push(L, f.data); cents.push(C); off += L.length + n;
+  }
+  const cdSize = cents.reduce((a,c)=>a+c.length,0), E = new Uint8Array(22), ev = new DataView(E.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true); ev.setUint32(12,cdSize,true); ev.setUint32(16,off,true);
+  return new Blob([...locals, ...cents, E], { type:'application/zip' });
+}
+$('#zipAll').addEventListener('click', async () => {
+  const files = await Promise.all(items.slice().reverse().map(async it => ({ name:it.name, data:new Uint8Array(await it.blob.arrayBuffer()) })));
+  saveBlob('stika-zangu.zip', zip(files));
+});
+
+/* ---------- Android app mode ---------- */
+const mimeOf = ext => ({ webp:'image/webp', png:'image/png', mp4:'video/mp4', webm:'video/webm' })[ext] || 'application/octet-stream';
+function call(fn, ...a){ try { return JSON.parse(App[fn](...a)); } catch (e) { return { ok:false, error:'Hitilafu: ' + e.message }; } }
+function blobToB64(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); }); }
+let activePack = null;
+async function addToPack(it){
+  if (!activePack) return toast('Tengeneza pakiti kwanza (sehemu ya “Pakiti zangu”).');
+  const r = call('addSticker', activePack, await blobToB64(it.blob), $('#emoji').value);
+  toast(r.ok ? `Imeongezwa (${r.count}/30)` : r.error); renderPacks();
+}
+async function saveGallery(it){
+  const r = call('saveToGallery', await blobToB64(it.blob), mimeOf(it.ext), it.name);
+  toast(r.ok ? 'Imehifadhiwa kwenye Gallery › Stika Studio' : r.error);
+}
+let confirmDel = null;
+function renderPacks(){
+  if (!App) return;
+  const r = call('listPacks'), packs = r.packs || [];
+  if (!packs.some(p => p.id === activePack)) activePack = packs[0]?.id || null;
+  const sel = $('#packSel'); sel.textContent = '';
+  if (!packs.length){ const o = document.createElement('option'); o.textContent = 'Hakuna pakiti bado'; o.value = ''; sel.appendChild(o); }
+  for (const p of packs){ const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; o.selected = p.id === activePack; sel.appendChild(o); }
+  const box = $('#packs'); box.textContent = '';
+  if (!packs.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Tengeneza pakiti yako ya kwanza hapo juu, kisha bofya “+ Pakiti” kwenye stika.'; box.appendChild(e); return; }
+  for (const p of packs){
+    const n = p.stickers.length;
+    const card = document.createElement('div'); card.className = 'pack' + (p.id === activePack ? ' active' : '');
+    const head = document.createElement('div'); head.className = 'pack-head';
+    const h = document.createElement('h3'); h.textContent = p.name;
+    const info = document.createElement('span');
+    info.textContent = `${n}/30 · ${p.animated === true ? 'Zinacheza' : p.animated === false ? 'Picha' : 'Tupu'} · ${p.publisher}`;
+    head.append(h, info);
+    const grid = document.createElement('div'); grid.className = 'pack-grid';
+    for (const s of p.stickers){
+      const c = document.createElement('div'); c.className = 'pk';
+      const img = document.createElement('img'); img.src = `${location.origin}/files/packs/${encodeURIComponent(p.id)}/${encodeURIComponent(s.file)}?v=${p.version}`; img.alt = s.emojis.join(' ');
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Ondoa stika');
+      x.addEventListener('click', () => { const r = call('removeSticker', p.id, s.file); if (!r.ok) toast(r.error); renderPacks(); });
+      c.append(img, x); grid.appendChild(c);
+    }
+    for (let i = n; i < 3; i++){ const c = document.createElement('div'); c.className = 'pk slot'; c.textContent = 'Inahitajika'; grid.appendChild(c); }
+    const acts = document.createElement('div'); acts.className = 'pack-acts';
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'btn primary'; add.textContent = 'Ongeza kwenye WhatsApp';
+    add.disabled = n < 3; add.addEventListener('click', () => { add.disabled = true; App.addToWhatsApp(p.id); setTimeout(() => add.disabled = false, 2500); });
+    const use = document.createElement('button'); use.type = 'button'; use.className = 'btn'; use.textContent = p.id === activePack ? 'Inatumika' : 'Tumia pakiti hii';
+    use.disabled = p.id === activePack; use.addEventListener('click', () => { activePack = p.id; renderPacks(); });
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn';
+    del.textContent = confirmDel === p.id ? 'Bofya tena kufuta' : 'Futa pakiti';
+    del.addEventListener('click', () => {
+      if (confirmDel !== p.id){ confirmDel = p.id; renderPacks(); setTimeout(() => { if (confirmDel === p.id){ confirmDel = null; renderPacks(); } }, 4000); return; }
+      confirmDel = null; const r = call('deletePack', p.id); if (!r.ok) toast(r.error); renderPacks();
+    });
+    acts.append(add, use, del);
+    card.append(head, grid, acts); box.appendChild(card);
+  }
+}
+if (App){
+  $('#packsBlock').hidden = false;
+  $('#packSel').addEventListener('change', e => { activePack = e.target.value || null; renderPacks(); });
+  $('#packCreate').addEventListener('click', () => {
+    const name = $('#packName').value.trim(), pub = $('#packPub').value.trim();
+    if (!name) return toast('Andika jina la pakiti.');
+    const r = call('createPack', name, pub || 'Stika Studio');
+    if (!r.ok) return toast(r.error);
+    activePack = r.id; $('#packName').value = ''; renderPacks(); toast('Pakiti imetengenezwa');
+  });
+  renderPacks();
+}
+window.onAddResult = (id, ok, msg) => toast(msg);
+window.loadShared = async (url, mime, name) => {
+  try { const b = await (await fetch(url)).blob(); loadFile(new File([b], name, { type: mime || b.type })); }
+  catch { toast('Imeshindikana kufungua faili ulilotuma.'); }
+};
+
+/* ---------- toast ---------- */
+let tt; function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
+
+/* ---------- boot ---------- */
+st.src = sample();
+syncUI();
+requestAnimationFrame(tick);
+if (document.fonts && document.fonts.load) document.fonts.load('64px Anton').catch(()=>{});
+})();
+</script>
+<script>
+/* Web app: kazi bila intaneti, kusakinisha, na kupokea faili kutoka menyu ya "Shiriki" */
+(() => {
+  const inApp = !!window.Android;
+  if (!inApp && 'serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Kitufe cha "Sakinisha" (Chrome/Edge kwenye Android na kompyuta)
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    if (document.getElementById('installBtn')) return;
+    const b = document.createElement('button');
+    b.id = 'installBtn'; b.type = 'button'; b.className = 'btn small primary'; b.textContent = 'Sakinisha app';
+    b.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; b.remove(); });
+    document.getElementById('support').prepend(b);
+  });
+
+  // Faili lililoshirikiwa kutoka Gallery/WhatsApp (Web Share Target)
+  if (new URLSearchParams(location.search).has('shared') && 'caches' in window) {
+    caches.open('stika-shared').then(async c => {
+      const r = await c.match('./shared-file');
+      history.replaceState(null, '', location.pathname);
+      if (!r) return;
+      const blob = await r.blob();
+      const name = decodeURIComponent(r.headers.get('X-Name') || 'faili');
+      await c.delete('./shared-file');
+      window.loadShared && window.loadShared(URL.createObjectURL(blob), blob.type, name);
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
